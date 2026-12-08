@@ -9,24 +9,50 @@ import 'package:wb_base_widget/text_widget/bank_text.dart';
 
 import '../print_confim/print_export_repository.dart';
 import 'print_record_logic.dart';
-import 'print_resend_view.dart';
 import 'print_record_state.dart';
+import 'print_resend_view.dart';
 
+// 申请记录页，导航栏由 BaseStateless 绘制，列表按接口数据生成。
 class PrintRecordPage extends BaseStateless {
   PrintRecordPage({
-    Key? key,
+    super.key,
     PrintRecordPageLoader? pageLoader,
   })  : logic = Get.put(PrintRecordLogic(pageLoader: pageLoader)),
-        super(key: key, title: '申请记录');
+        super(title: '申请记录');
+
+  static const _pageColor = Color(0xFFF7F7F7);
 
   final PrintRecordLogic logic;
   PrintRecordState get state => logic.state;
 
   @override
-  Color? get navColor => Colors.white;
+  Color get navColor => _pageColor;
 
   @override
-  Color? get background => const Color(0xFFF7F7F7);
+  Color get background => _pageColor;
+
+  @override
+  Widget get titleWidget => BaseText(
+        text: title!,
+        fontSize: 17,
+        fontWeight: FontWeight.w500,
+      );
+
+  @override
+  double get lefItemWidth => 58.w;
+
+  @override
+  Widget get leftItem => Builder(
+        builder: (context) => IconButton(
+          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+          onPressed: () => Navigator.of(context).maybePop(),
+          icon: Image.asset(
+            'assets/images/nav_back_light_white.png',
+            width: 29.5.w,
+            height: 29.5.w,
+          ),
+        ),
+      );
 
   @override
   List<Widget>? get rightAction => const [];
@@ -37,15 +63,18 @@ class PrintRecordPage extends BaseStateless {
       children: [
         Container(
           key: const Key('print-record-year-tip'),
-          width: 1.sw,
-          height: 44.w,
-          color: const Color(0xFFFFEEE4),
+          constraints: BoxConstraints(minHeight: 42.w),
+          margin: EdgeInsets.fromLTRB(15.w, 28.w, 15.w, 0),
           alignment: Alignment.centerLeft,
-          padding: EdgeInsets.symmetric(horizontal: 15.w),
+          padding: EdgeInsets.symmetric(horizontal: 15.w, vertical: 8.w),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFEFE7),
+            borderRadius: BorderRadius.circular(11.w),
+          ),
           child: const BaseText(
             text: '以下是近一年您的开立申请记录。',
-            fontSize: 15,
-            color: Color(0xFFF0620B),
+            fontSize: 14,
+            color: Color(0xFFBA7738),
           ),
         ),
         Expanded(
@@ -71,15 +100,14 @@ class PrintRecordPage extends BaseStateless {
                 header: _refreshHeader(),
                 footer: _loadFooter(),
                 onRefresh: () => logic.refreshRecords(state.refreshController),
-                onLoading: () =>
-                    logic.loadMoreRecords(state.refreshController),
+                onLoading: () => logic.loadMoreRecords(state.refreshController),
                 child: logic.records.isEmpty
                     ? const _EmptyRecords()
                     : ListView.separated(
-                        padding: EdgeInsets.only(bottom: 24.w),
+                        padding: EdgeInsets.fromLTRB(15.w, 12.w, 15.w, 24.w),
                         physics: const AlwaysScrollableScrollPhysics(),
                         itemCount: logic.records.length,
-                        separatorBuilder: (_, __) => SizedBox(height: 10.w),
+                        separatorBuilder: (_, __) => SizedBox(height: 12.w),
                         itemBuilder: (_, index) =>
                             _PrintRecordCard(record: logic.records[index]),
                       ),
@@ -151,67 +179,84 @@ class _PrintRecordCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final detail = record.detail;
     final email = detail.email;
-    final createTime = record.createTime.isNotEmpty
-        ? record.createTime
-        : detail.createTime;
+    final createTime =
+        record.createTime.isNotEmpty ? record.createTime : detail.createTime;
     final code = detail.code;
+    final status = record.status.isNotEmpty ? record.status : detail.status;
     return Container(
       key: Key('print-record-${record.id}'),
-      color: Colors.white,
-      padding: EdgeInsets.fromLTRB(15.w, 14.w, 15.w, 14.w),
+      padding: EdgeInsets.fromLTRB(15.w, 4.w, 15.w, 22.w),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(11.w),
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: BaseText(
-                  text: '交易明细清单',
-                  fontSize: 17,
-                  color: Color(0xFF111111),
-                  fontWeight: FontWeight.w500,
+          Container(
+            constraints: BoxConstraints(minHeight: 45.w),
+            padding: EdgeInsets.only(right: 4.w),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: BaseText(
+                    text: '交易明细清单',
+                    fontSize: 17,
+                    color: Color(0xFF111111),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.w),
-                color: const Color(0xFFF0F6FF),
-                child: BaseText(
-                  text: record.status.isNotEmpty
-                      ? record.status
-                      : detail.status.isNotEmpty
-                          ? detail.status
-                          : '处理中',
-                  fontSize: 12,
-                  color: const Color(0xFF0075E9),
-                ),
-              ),
-            ],
+                if (status == '发送成功')
+                  Image.asset(
+                    'assets/images/ic_print_record_sent.png',
+                    width: 54.w,
+                    height: 45.w,
+                    fit: BoxFit.contain,
+                    semanticLabel: status,
+                  )
+                else
+                  Container(
+                    padding:
+                        EdgeInsets.symmetric(horizontal: 10.w, vertical: 4.w),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF0F6FF),
+                      borderRadius: BorderRadius.circular(4.w),
+                    ),
+                    child: BaseText(
+                      text: status.isEmpty ? '处理中' : status,
+                      fontSize: 12,
+                      color: const Color(0xFF0075E9),
+                    ),
+                  ),
+              ],
+            ),
           ),
-          Divider(height: 28.w, thickness: 0.5.w, color: const Color(0xFFE9E9E9)),
           const _RecordRow(label: '开立渠道', value: '手机银行'),
-          SizedBox(height: 12.w),
           const _RecordRow(label: '证明类型', value: '电子版'),
-          if (email.isNotEmpty) ...[
-            SizedBox(height: 12.w),
-            _RecordRow(label: '电子邮箱', value: email),
-          ],
-          if (createTime.isNotEmpty) ...[
-            SizedBox(height: 12.w),
+          if (email.isNotEmpty) _RecordRow(label: '电子邮箱', value: email),
+          if (createTime.isNotEmpty)
             _RecordRow(label: '申请日期', value: createTime),
-          ],
-          if (code.isNotEmpty) ...[
-            SizedBox(height: 12.w),
-            _RecordRow(label: '密码', value: code),
-          ],
-          if (record.status == '发送成功' && email.isNotEmpty) ...[
-            SizedBox(height: 22.w),
-            GestureDetector(
+          if (code.isNotEmpty)
+            _RecordRow(
+                label: '密码', value: code, valueColor: const Color(0xFFC88B43)),
+          if (status == '发送成功' && email.isNotEmpty) ...[
+            SizedBox(height: 17.w),
+            TextButton(
               key: Key('print-record-resend-${record.id}'),
-              behavior: HitTestBehavior.opaque,
-              onTap: () => Get.to(() => PrintResendPage(record: record)),
+              onPressed: () => Get.to(() => PrintResendPage(record: record)),
+              style: TextButton.styleFrom(
+                backgroundColor: const Color(0xFFE6F0FC),
+                foregroundColor: const Color(0xFF2074B4),
+                minimumSize: Size(0, 48.w),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12.w),
+                ),
+              ),
               child: const BaseText(
                 text: '重新发送',
-                fontSize: 15,
-                color: Color(0xFF0075E9),
+                fontSize: 17,
+                color: Color(0xFF2074B4),
               ),
             ),
           ],
@@ -222,34 +267,43 @@ class _PrintRecordCard extends StatelessWidget {
 }
 
 class _RecordRow extends StatelessWidget {
-  const _RecordRow({required this.label, required this.value});
+  const _RecordRow({
+    required this.label,
+    required this.value,
+    this.valueColor = const Color(0xFF222222),
+  });
 
   final String label;
   final String value;
+  final Color valueColor;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          width: 90.w,
-          child: BaseText(
-            text: label,
-            fontSize: 14,
-            color: const Color(0xFF969EAC),
+    return Container(
+      constraints: BoxConstraints(minHeight: 32.w),
+      alignment: Alignment.center,
+      padding: EdgeInsets.only(right: 4.w),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 76.w,
+            child: BaseText(
+              text: label,
+              fontSize: 16,
+              color: const Color(0xFF9A9FA5),
+            ),
           ),
-        ),
-        Expanded(
-          child: BaseText(
-            text: value,
-            fontSize: 14,
-            maxLines: 2,
-            textAlign: TextAlign.right,
-            color: const Color(0xFF222222),
+          Expanded(
+            child: BaseText(
+              text: value,
+              fontSize: 16,
+              maxLines: 2,
+              textAlign: TextAlign.right,
+              color: valueColor,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
